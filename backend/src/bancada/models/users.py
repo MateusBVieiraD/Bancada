@@ -4,7 +4,8 @@ from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
-    DateTime, Enum, ForeignKey, Index, String, UniqueConstraint, Uuid, false, func, true,
+    CheckConstraint, DateTime, Enum, ForeignKey, Index, String, UniqueConstraint, Uuid,
+    false, func, true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -29,7 +30,9 @@ class User(Base):
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     email: Mapped[str] = mapped_column(String(254), nullable=False)
-    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    password_hash: Mapped[str | None] = mapped_column(String(255))
+    invitation_token_digest: Mapped[str | None] = mapped_column(String(64))
+    invitation_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     role: Mapped[CompanyRole] = mapped_column(
         Enum(
             CompanyRole,
@@ -60,4 +63,14 @@ class User(Base):
     __table_args__ = (
         Index("uq_users_email_lower", func.lower(email), unique=True),
         UniqueConstraint("company_id", "id", name="uq_users_company_id_id"),
+        UniqueConstraint("invitation_token_digest", name="uq_users_invitation_token_digest"),
+        CheckConstraint(
+            "NOT is_active OR password_hash IS NOT NULL", name="ck_users_active_password"
+        ),
+        CheckConstraint(
+            "(invitation_token_digest IS NULL AND invitation_expires_at IS NULL) OR "
+            "(invitation_token_digest IS NOT NULL AND invitation_expires_at IS NOT NULL "
+            "AND password_hash IS NULL AND NOT is_active)",
+            name="ck_users_pending_invitation",
+        ),
     )

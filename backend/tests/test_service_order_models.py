@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from unittest import TestCase
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -20,8 +20,11 @@ from bancada.models import (
     Diagnostic,
     Notification,
     ServiceOrder,
+    ServiceOrderHistory,
+    ServiceOrderStatus,
     User,
 )
+from bancada.modules.companies.service import delete_company
 
 
 class ServiceOrderModelsTest(TestCase):
@@ -38,7 +41,7 @@ class ServiceOrderModelsTest(TestCase):
         self.other_company_id, self.other_user_id, self.other_order_id = self.create_order("other")
 
     def create_order(self, name):
-        company = Company(name=name)
+        company = Company(name=name, email=f"{name}@example.com")
         self.db.add(company)
         self.db.flush()
         customer = Customer(company_id=company.id, name=name)
@@ -64,6 +67,58 @@ class ServiceOrderModelsTest(TestCase):
             with self.db.begin_nested():
                 self.db.add(model)
                 self.db.flush()
+
+    def test_delete_company_removes_only_its_records(self):
+        for company_id, user_id, order_id in (
+            (self.company_id, self.user_id, self.order_id),
+            (self.other_company_id, self.other_user_id, self.other_order_id),
+        ):
+            budget = Budget(company_id=company_id, service_order_id=order_id)
+            self.db.add(budget)
+            self.db.flush()
+            version = BudgetVersion(
+                company_id=company_id, budget_id=budget.id, author_id=user_id, number=1,
+            )
+            self.db.add(version)
+            self.db.flush()
+            self.db.add_all([
+                BudgetItem(
+                    company_id=company_id, budget_version_id=version.id, position=1,
+                    description="Peça", quantity=1, unit_price=Decimal("10.00"),
+                ),
+                BudgetApproval(
+                    company_id=company_id, budget_version_id=version.id,
+                    token_digest=company_id.hex,
+                ),
+                ServiceOrderHistory(
+                    company_id=company_id, service_order_id=order_id,
+                    changed_by_user_id=user_id, new_status=ServiceOrderStatus.OPEN,
+                ),
+                Diagnostic(
+                    company_id=company_id, service_order_id=order_id,
+                    author_id=user_id, description="Falha na alimentação",
+                ),
+                Attachment(
+                    company_id=company_id, service_order_id=order_id, uploaded_by_id=user_id,
+                    storage_key=f"{company_id}/photo.jpg", filename="photo.jpg",
+                    content_type="image/jpeg", size_bytes=1024,
+                ),
+                Notification(
+                    company_id=company_id, service_order_id=order_id, user_id=user_id,
+                    title="Diagnóstico concluído", body="Consulte a OS.",
+                ),
+            ])
+        self.db.commit()
+
+        self.assertTrue(delete_company(self.db, self.company_id))
+        self.assertFalse(delete_company(self.db, self.company_id))
+        for table in Base.metadata.sorted_tables:
+            company_column = table.c.id if table is Company.__table__ else table.c.company_id
+            with self.subTest(table=table.name):
+                self.assertEqual(
+                    self.db.scalars(select(company_column)).all(),
+                    [self.other_company_id],
+                )
 
     def test_budget_versions_keep_their_own_items_and_approval(self):
         budget = Budget(company_id=self.company_id, service_order_id=self.order_id)

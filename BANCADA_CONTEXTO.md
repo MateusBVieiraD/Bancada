@@ -5,11 +5,11 @@ Atualizado em **11/11/2026**. Este documento registra o estado do projeto, as de
 ## 1. Ponto de retomada
 
 - Repositório GitHub: `https://github.com/MateusBVieiraD/Bancada.git`.
-- Referência local verificada: branch `main`, commit `af4eba8` (`Adiciona modelos, migrações e testes do backend`). A referência local `origin/main` aponta para o mesmo commit.
-- O backend tem configuração de banco, modelos SQLAlchemy, migrações Alembic até `0006` e dois testes de modelos. O `main.py` e os arquivos em `api/v1/routes/` ainda estão vazios. A API do produto ainda precisa ser implementada.
+- Referência local verificada em 11/11/2026: branch `main`, commit `3180a56` (`Adição de contexto`), com `origin/main` no mesmo commit. As mudanças de API, migrações `0007` a `0009` e esta atualização de contexto estão no trabalho local, prontas para revisão antes do próximo commit.
+- O backend tem configuração de banco, modelos SQLAlchemy, migrações Alembic até `0009` e três testes automatizados. O FastAPI em `main.py` já monta as rotas de empresas e usuários em `/api/v1`. Os demais módulos operacionais têm modelos persistidos e aguardam serviços e rotas.
 - O mobile é um projeto Expo inicial com Expo Router, com rotas em `mobile/src/app/`. O painel React separado ainda precisa ser criado.
 - O HTML original do Claude, `Design (2).html`, foi fornecido como referência visual e estava em Downloads. Transfira-o separadamente se quiser consultá-lo na outra máquina. A cópia `Bancada - Layout atualizado.html` foi gerada por um engano de interpretação e aparece como arquivo local não rastreado. Use o **original** como referência.
-- Este Markdown foi criado após o commit acima. Para levá-lo à outra máquina, copie o arquivo ou inclua-o em um commit próprio.
+- O [guia técnico em PDF](output/pdf/Bancada_Guia_Tecnico.pdf) descreve os módulos e inclui uma página final de execução local. Inclua-o no commit se quiser disponibilizá-lo no GitHub.
 
 ## 2. Produto e escopo
 
@@ -34,7 +34,7 @@ cd Bancada
 git log -1 --oneline
 ```
 
-Se já tiver um clone, confira `git status --short --branch` e, estando na `main` e com o trabalho local salvo, rode `git pull --ff-only origin main`. A referência `af4eba8` indica o mínimo esperado neste documento. Um commit posterior pode conter mais trabalho.
+Se já tiver um clone, confira `git status --short --branch` e, estando na `main` e com o trabalho local salvo, rode `git pull --ff-only origin main`. Depois de publicar as alterações, confirme que o clone contém as rotas de usuários e que `uv run --locked alembic heads` lista `0009`.
 
 O clone traz os arquivos versionados. Recrie na outra máquina a `.venv`, o `node_modules` e o `.env`. O volume PostgreSQL também é local. Se houver dados de desenvolvimento que você queira levar, transfira-os por backup e restauração do PostgreSQL. As migrações recriam a estrutura das tabelas.
 
@@ -54,7 +54,7 @@ PYTHONPATH=src uv run --locked python -m unittest discover -s tests -v
 
 Em PowerShell, use `$env:PYTHONPATH = "src"` antes de `uv run --locked python -m unittest discover -s tests -v`, dentro de `backend`.
 
-`uv sync --locked` instala as versões registradas em `backend/uv.lock`. Entre as dependências estão FastAPI, Uvicorn, SQLAlchemy, Alembic, psycopg com binários, Pydantic Settings e pwdlib com Argon2. O resultado verificado foi **2 testes executados, OK**. Eles usam SQLite em memória com chaves estrangeiras habilitadas. Você pode rodá-los antes de ligar o Docker.
+`uv sync --locked` instala as versões registradas em `backend/uv.lock`. Entre as dependências estão FastAPI, Uvicorn, SQLAlchemy, Alembic, psycopg com binários, Pydantic Settings e pwdlib com Argon2. O resultado verificado foi **3 testes executados, OK**. Eles usam SQLite em memória com chaves estrangeiras habilitadas. Você pode rodá-los antes de ligar o Docker.
 
 Problemas que já apareceram no Mac:
 
@@ -74,9 +74,21 @@ uv run --locked alembic current
 uv run --locked alembic check
 ```
 
-O Compose usa PostgreSQL 18, expõe `127.0.0.1:5432` e guarda os dados em um volume nomeado. Os valores em `.env.example` servem para desenvolvimento local. O `.env` real é ignorado pelo Git. Se a porta já estiver em uso, configure o Compose e a `DATABASE_URL` para apontarem para a porta correta, ou use um banco local existente. Confira a URL antes de aplicar a migração. O comando `alembic current` deve mostrar `0006 (head)` para o commit de referência.
+O Compose usa PostgreSQL 18, expõe `127.0.0.1:5432` e guarda os dados em um volume nomeado. Os valores em `.env.example` servem para desenvolvimento local. O `.env` real é ignorado pelo Git. Se a porta já estiver em uso, configure o Compose e a `DATABASE_URL` para apontarem para a porta correta, ou use um banco local existente. Confira a URL antes de aplicar a migração. O comando `alembic current` deve mostrar `0009 (head)` para o código documentado.
 
 No Mac, confirmei as migrações em um PostgreSQL 18 temporário. A aplicação ao banco de desenvolvimento permanente ainda não foi verificada. Se quiser inspecionar o SQL sem conexão ao banco, execute `uv run --locked alembic upgrade head --sql`.
+
+### API e convites
+
+Com o banco em execução e as migrações aplicadas, rode em `backend`:
+
+```bash
+PYTHONPATH=src uv run --locked uvicorn bancada.main:app --reload
+```
+
+Abra [Swagger local](http://127.0.0.1:8000/docs). Cadastre a empresa e seu primeiro administrador em `POST /api/v1/companies/register`. Use **Authorize** com as credenciais criadas para testar a gestão da própria empresa e da equipe.
+
+Para enviar convites, configure `SMTP_HOST`, `SMTP_PORT` e `SMTP_SENDER` no `.env`. Configure `SMTP_USERNAME` e `SMTP_PASSWORD` se o servidor exigir autenticação. O transporte usa STARTTLS e a porta padrão é 587. As verificações de convite usaram envio simulado.
 
 ### Mobile
 
@@ -96,16 +108,16 @@ Leia `mobile/AGENTS.md` antes de alterar telas ou dependências. O arquivo indic
 
 | Caminho relativo a `backend/` | Responsabilidade |
 |---|---|
-| `src/bancada/core/config.py` | Carrega `DATABASE_URL` e o `.env` a partir do diretório de execução |
+| `src/bancada/core/config.py` | Carrega `DATABASE_URL` e a configuração SMTP a partir do `.env` |
 | `src/bancada/database/base.py` | Define a `DeclarativeBase` e reúne as tabelas em `Base.metadata` |
 | `src/bancada/database/session.py` | Configura a engine com `pool_pre_ping` e a fábrica `SessionLocal` |
-| `src/bancada/core/dependencies.py` | Fornece `get_db()` e fecha a sessão ao final do uso |
+| `src/bancada/core/dependencies.py` | Fornece a sessão, autentica por HTTP Basic com UTF-8 e verifica o privilégio de plataforma |
 | `src/bancada/models/` | Contém as entidades persistidas e suas restrições |
-| `src/bancada/schemas/` | Local dos contratos Pydantic da API a implementar |
+| `src/bancada/schemas/` | Contratos Pydantic de empresas, usuários e aceite de convite |
 | `src/bancada/modules/` | Local das regras de negócio |
 | `src/bancada/api/v1/routes/` | Local das rotas HTTP |
 | `migrations/` | Configuração e histórico do Alembic |
-| `tests/test_service_order_models.py` | Testes do versionamento do orçamento e do isolamento entre assistências |
+| `tests/test_service_order_models.py` | Testes do orçamento versionado, do isolamento e da exclusão de uma empresa |
 
 A sessão aberta por `get_db()` não faz commit automaticamente. O fluxo que altera dados precisa definir onde começa e termina a transação, especialmente quando a mesma ação grava uma OS e seu histórico.
 
@@ -115,8 +127,8 @@ A alteração de maior impacto em relação à especificação inicial é que **
 
 | Modelo | O que guarda e quais regras aplica |
 |---|---|
-| `Company` | Nome, status ativo, datas e contador de OS da assistência. Nomes podem se repetir. |
-| `User` | Empresa, nome, e-mail, hash da senha, status ativo, papel e privilégio de administrador da plataforma. `Company.users` e `User.company` são relacionamentos ORM. |
+| `Company` | Nome, e-mail de contato obrigatório, status ativo, datas e contador de OS. O contato pode ser igual ao e-mail do administrador. |
+| `User` | Empresa, nome, e-mail, hash da senha, status, papel e privilégio de plataforma. Para convite pendente, guarda digest e validade, e a senha fica nula. `Company.users` e `User.company` são relacionamentos ORM. |
 | `Customer` | Cliente de uma assistência. Nome obrigatório, telefone e e-mail opcionais. |
 | `Device` | Equipamento de um cliente da mesma assistência. Categoria em texto obrigatório. Marca, modelo e número de série são opcionais. |
 | `ServiceOrder` | UUID, número por empresa, cliente, equipamento, problema relatado, status e datas. O status inicial é `OPEN`. Um equipamento pode aparecer em OS diferentes. |
@@ -146,17 +158,41 @@ Pontos para observar no código:
 | `0004` | Inicializa o contador de cada empresa e cria a função e o gatilho de numeração |
 | `0005` | Cria o histórico de status e as restrições compostas para OS e autor |
 | `0006` | Cria diagnósticos, orçamento, versões, itens, aprovações, anexos e notificações |
+| `0007` | Adiciona o e-mail de contato da empresa |
+| `0008` | Torna o e-mail obrigatório e preenche registros antigos usando o e-mail de um administrador quando disponível |
+| `0009` | Adiciona digest, validade e restrições de convite de primeiro acesso |
 
 O modelo descreve a tabela no Python. A migração descreve a mudança que o Alembic vai executar no PostgreSQL. O Alembic registra em `alembic_version` até onde o banco foi atualizado. Para uma mudança futura de esquema, crie uma nova revisão ligada à anterior. Revise o SQL gerado, especialmente para gatilhos e restrições, e teste a aplicação em um banco de desenvolvimento ou temporário. Um downgrade que remove tabelas também remove os dados nelas.
 
-O teste do orçamento grava um item a R$ 99,90 na versão 1, outro a R$ 120,00 na versão 2 e confirma que a decisão continua ligada à versão 1. Testa também a rejeição de decisões duplicadas, tokens duplicados e vínculos entre empresas. O segundo teste cobre diagnóstico, anexo e notificação, incluindo tentativas de usar uma OS ou um funcionário de outra empresa. Em verificações anteriores no PostgreSQL temporário, testei aplicação, reversão e reaplicação das migrações e duas criações de OS simultâneas.
+O teste do orçamento confirma que preços e decisão ficam ligados à versão correspondente e rejeita decisões duplicadas, tokens duplicados e vínculos entre empresas. Outro teste verifica diagnóstico, anexo e notificação. O teste de exclusão cria registros em duas empresas e confirma que só a escolhida é apagada. Em verificações separadas no PostgreSQL temporário, foram testados a numeração concorrente da OS, o cadastro transacional, as operações de equipe, a migração `0009` e o aceite concorrente de um convite.
 
-## 7. Próximo trabalho no código
+## 7. Contratos da API implementados
+
+| Método e rota | Regra |
+|---|---|
+| `POST /api/v1/companies/register` | Público. Cria empresa e primeiro administrador na mesma transação. Aceita o mesmo e-mail nos dois registros. |
+| `GET /api/v1/companies` | Administrador da plataforma. Lista empresas ativas com `limit` e `offset`. |
+| `PUT /api/v1/companies/edit/{company_id}` | Administrador da própria empresa ativa. Atualiza nome e e-mail obrigatório. |
+| `DELETE /api/v1/companies/delete/{company_id}` | Administrador da própria empresa. Exclui registros dependentes e empresa na mesma transação, retorna `204`. |
+| `GET /api/v1/users` | Administrador de empresa ativa. Lista a própria equipe, incluindo contas pendentes ou desativadas. |
+| `POST /api/v1/users/register` | Administrador da própria empresa. Recebe `name`, `email` e `role`, cria conta pendente e envia o token por e-mail. |
+| `PUT /api/v1/users/edit/{user_id}` | Administrador da própria empresa. Atualiza nome, e-mail e papel. Uma mudança no e-mail pendente revoga o convite anterior. |
+| `DELETE /api/v1/users/delete/{user_id}` | Administrador da própria empresa. Desativa a conta e revoga o convite, preservando a autoria de registros. |
+| `POST /api/v1/users/{user_id}/invitations/resend` | Administrador da própria empresa. Substitui o token de uma conta que ainda não definiu senha. |
+| `POST /api/v1/users/invitations/accept` | Destinatário do convite. Recebe `token` e `password`, consome o convite e ativa a conta em uma operação. |
+
+O convite usa token aleatório de 32 bytes, digest SHA-256 no banco e validade de 24 horas. O token fica fora das respostas da API. A senha usa Argon2id. O reenvio substitui o token anterior. Se o SMTP estiver sem configuração, o cadastro da equipe retorna `503` antes de criar o usuário. Se o envio falhar depois da gravação, a conta fica pendente e o administrador pode reenviar. A integração de entrega real e a interface de primeiro acesso ainda estão pendentes.
+
+A exclusão de empresa apaga os registros do banco, inclusive os metadados de anexos. A remoção dos arquivos físicos depende da camada de armazenamento futura. Um administrador de empresa não pode remover o próprio papel de administrador nem desativar a própria conta pelas rotas de equipe.
+
+## 8. Próximo trabalho no código
 
 1. Confirme o clone, o ambiente Python, os testes e a revisão do banco com os comandos acima.
-2. Estruture a aplicação FastAPI em `main.py` e uma rota de saúde. Isso dá um ponto de entrada para testar o servidor enquanto os módulos de negócio são implementados.
-3. Implemente a base de autenticação e de escopo por empresa antes de expor operações internas. O plano definido usa Argon2, JWT HS256 com segredo de ambiente, access token de 15 minutos e refresh token de 7 dias com rotação, revogação e proteção contra reutilização. A infraestrutura de tokens ainda precisa ser criada. Verifique o estado ativo da conta e da empresa e obtenha a empresa da identidade autenticada. A matriz de permissões precisa ser alinhada.
+2. Valide os fluxos no Swagger e a entrega com um servidor SMTP de desenvolvimento. A aplicação FastAPI já está montada. A rota de saúde ainda precisa ser criada.
+3. Evolua a autenticação HTTP Basic para JWT HS256 com segredo de ambiente, access token de 15 minutos e refresh token de 7 dias com rotação, revogação e proteção contra reutilização. Confirmação de e-mail no cadastro público da empresa e a matriz de permissões continuam pendentes. Reuse o escopo pela empresa da identidade autenticada.
 4. Implemente o fluxo da OS com contratos Pydantic e serviços. A abertura deve criar a OS e o registro inicial de histórico na mesma transação. Uma mudança de status deve gravar o status anterior e novo na mesma transação que atualiza a OS. Combine as transições antes de codificar a política. Inclua cenários de concorrência, número manual duplicado e usuário tentando acessar outra empresa.
 5. No orçamento, defina a criação de versões sem sobrescrever versões anteriores, a emissão de links e a validação atômica da decisão. Os campos de expiração e revogação existem, mas os prazos e regras de uso precisam ser definidos. Implemente autorização de anexos e o fluxo de notificações antes de conectar as telas.
 
 O modo de trabalho combinado é avançar em etapas pequenas e explicar os pontos importantes do código. Mateus quer participar da implementação. Em cada etapa, indique um trecho ou comando que ele possa executar e explique o que observar. Ao relatar mudanças, destaque decisões como `__table_args__`, chaves compostas, transações e índices, e diga como foram testadas.
+
+Para publicar as alterações deste lote, revise com `git status --short`. Adicione explicitamente `backend/`, `BANCADA_CONTEXTO.md` e, se for publicar a documentação binária, `output/pdf/Bancada_Guia_Tecnico.pdf`. Confira `git diff --cached --stat` antes do commit. O `.env`, a `.venv` e o HTML de demonstração local ficam fora desse conjunto.

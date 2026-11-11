@@ -16,6 +16,7 @@ class Company(Base):
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
+    email: Mapped[str] = mapped_column(String(254), nullable=False)
     is_active: Mapped[bool] = mapped_column(nullable=False, server_default=true())
     last_service_order_number: Mapped[int] = mapped_column(
         BigInteger, server_default=text("0")
