@@ -5,10 +5,10 @@ Atualizado em **11/11/2026**. Este documento registra o estado do projeto, as de
 ## 1. Ponto de retomada
 
 - Repositório GitHub: `https://github.com/MateusBVieiraD/Bancada.git`.
-- Referência local verificada em 11/11/2026: branch `main`, commit `3180a56` (`Adição de contexto`), com `origin/main` no mesmo commit. As mudanças de API, migrações `0007` a `0009` e esta atualização de contexto estão no trabalho local, prontas para revisão antes do próximo commit.
-- O backend tem configuração de banco, modelos SQLAlchemy, migrações Alembic até `0009` e três testes automatizados. O FastAPI em `main.py` já monta as rotas de empresas e usuários em `/api/v1`. Os demais módulos operacionais têm modelos persistidos e aguardam serviços e rotas.
+- Referência local verificada em 11/11/2026: branch `main`, commit `361c338` (`Criação das APIs de empresas e usuarios`), alinhada com a referência local de `origin/main`. As APIs de empresas e usuários e as migrações até `0009` estão versionadas. A API de clientes, a revisão do modelo e dos dados de teste, o protótipo refinado e esta atualização de contexto estão no trabalho local.
+- O backend tem configuração de banco, modelos SQLAlchemy, migrações Alembic até `0009` e três testes automatizados. O FastAPI em `main.py` monta as rotas de empresas, usuários e clientes em `/api/v1`. Equipamentos, ordens de serviço e os demais módulos operacionais têm modelos persistidos e aguardam serviços e rotas.
 - O mobile é um projeto Expo inicial com Expo Router, com rotas em `mobile/src/app/`. O painel React separado ainda precisa ser criado.
-- O HTML original do Claude, `Design (2).html`, foi fornecido como referência visual e estava em Downloads. Transfira-o separadamente se quiser consultá-lo na outra máquina. A cópia `Bancada - Layout atualizado.html` foi gerada por um engano de interpretação e aparece como arquivo local não rastreado. Use o **original** como referência.
+- A comparação do protótipo está em [Bancada - Layout atualizado.html](<Bancada - Layout atualizado.html>) (antes) e [Bancada - Protótipo refinado.html](<Bancada - Protótipo refinado.html>) (depois, cópia local ainda não versionada). O refinamento usa a referência visual `DESIGN.md` enviada por Mateus, com superfícies claras, azul nas ações e estados discretos. Preserva a tipografia condensada, as etiquetas recortadas de OS e as 21 pranchas com seus scripts. A galeria reúne painel web, aplicativo e orçamento do cliente. O dashboard refinado foi conferido no Chrome e o HTML de origem foi preservado byte a byte. O export original do Claude, `Design (2).html`, estava em Downloads.
 - O [guia técnico em PDF](output/pdf/Bancada_Guia_Tecnico.pdf) descreve os módulos e inclui uma página final de execução local. Inclua-o no commit se quiser disponibilizá-lo no GitHub.
 
 ## 2. Produto e escopo
@@ -54,6 +54,8 @@ PYTHONPATH=src uv run --locked python -m unittest discover -s tests -v
 
 Em PowerShell, use `$env:PYTHONPATH = "src"` antes de `uv run --locked python -m unittest discover -s tests -v`, dentro de `backend`.
 
+No Windows de Mateus, foram confirmados Git, Python 3.15.2, `uv`, Node.js, npm e Docker Desktop com motor Linux no contexto `desktop-linux`. Se `docker version` mostrar apenas `Client` e erro de conexão, abra o Docker Desktop e aguarde a seção `Server` aparecer. O `PYTHONPATH=src` inclui `backend/src` na busca de módulos do Python. Em PowerShell, a configuração vale para o terminal atual e seus processos filhos.
+
 `uv sync --locked` instala as versões registradas em `backend/uv.lock`. Entre as dependências estão FastAPI, Uvicorn, SQLAlchemy, Alembic, psycopg com binários, Pydantic Settings e pwdlib com Argon2. O resultado verificado foi **3 testes executados, OK**. Eles usam SQLite em memória com chaves estrangeiras habilitadas. Você pode rodá-los antes de ligar o Docker.
 
 Problemas que já apareceram no Mac:
@@ -88,6 +90,10 @@ PYTHONPATH=src uv run --locked uvicorn bancada.main:app --reload
 
 Abra [Swagger local](http://127.0.0.1:8000/docs). Cadastre a empresa e seu primeiro administrador em `POST /api/v1/companies/register`. Use **Authorize** com as credenciais criadas para testar a gestão da própria empresa e da equipe.
 
+Em **Username**, use o e-mail enviado em `admin.email`, com a senha de `admin.password`. A conta criada tem papel `admin` na empresa. O privilégio de plataforma é um campo separado, `users.is_platform_admin`, que começa falso. O Swagger permite testar sem instalação adicional. Para usar o Postman Web com `localhost`, instale e selecione o Postman Desktop Agent.
+
+No PowerShell, dentro de `backend`, abra o PostgreSQL com `docker compose exec postgres psql -U bancada -d bancada`. Use `SELECT id, name, email, company_id, role, is_platform_admin FROM users;` para conferir as contas e `\q` para sair. Mateus informou que a base ainda não tinha cadastros de usuário e dispensou a limpeza. Nenhum dado foi apagado nessa sessão.
+
 Para enviar convites, configure `SMTP_HOST`, `SMTP_PORT` e `SMTP_SENDER` no `.env`. Configure `SMTP_USERNAME` e `SMTP_PASSWORD` se o servidor exigir autenticação. O transporte usa STARTTLS e a porta padrão é 587. As verificações de convite usaram envio simulado.
 
 ### Mobile
@@ -113,7 +119,7 @@ Leia `mobile/AGENTS.md` antes de alterar telas ou dependências. O arquivo indic
 | `src/bancada/database/session.py` | Configura a engine com `pool_pre_ping` e a fábrica `SessionLocal` |
 | `src/bancada/core/dependencies.py` | Fornece a sessão, autentica por HTTP Basic com UTF-8 e verifica o privilégio de plataforma |
 | `src/bancada/models/` | Contém as entidades persistidas e suas restrições |
-| `src/bancada/schemas/` | Contratos Pydantic de empresas, usuários e aceite de convite |
+| `src/bancada/schemas/` | Contratos Pydantic de empresas, usuários, aceite de convite e clientes |
 | `src/bancada/modules/` | Local das regras de negócio |
 | `src/bancada/api/v1/routes/` | Local das rotas HTTP |
 | `migrations/` | Configuração e histórico do Alembic |
@@ -129,7 +135,7 @@ A alteração de maior impacto em relação à especificação inicial é que **
 |---|---|
 | `Company` | Nome, e-mail de contato obrigatório, status ativo, datas e contador de OS. O contato pode ser igual ao e-mail do administrador. |
 | `User` | Empresa, nome, e-mail, hash da senha, status, papel e privilégio de plataforma. Para convite pendente, guarda digest e validade, e a senha fica nula. `Company.users` e `User.company` são relacionamentos ORM. |
-| `Customer` | Cliente de uma assistência. Nome obrigatório, telefone e e-mail opcionais. |
+| `Customer` | Cliente de uma assistência. A API exige nome, telefone e e-mail. O modelo ORM agora declara telefone e e-mail obrigatórios. As colunas no PostgreSQL migrado até `0009` ainda aceitam `NULL`. |
 | `Device` | Equipamento de um cliente da mesma assistência. Categoria em texto obrigatório. Marca, modelo e número de série são opcionais. |
 | `ServiceOrder` | UUID, número por empresa, cliente, equipamento, problema relatado, status e datas. O status inicial é `OPEN`. Um equipamento pode aparecer em OS diferentes. |
 | `ServiceOrderHistory` | Status anterior e novo, data, OS e autor opcional. A abertura pode ser registrada como `None → OPEN`. Mudanças que repetem o status são rejeitadas. |
@@ -166,6 +172,8 @@ O modelo descreve a tabela no Python. A migração descreve a mudança que o Ale
 
 O teste do orçamento confirma que preços e decisão ficam ligados à versão correspondente e rejeita decisões duplicadas, tokens duplicados e vínculos entre empresas. Outro teste verifica diagnóstico, anexo e notificação. O teste de exclusão cria registros em duas empresas e confirma que só a escolhida é apagada. Em verificações separadas no PostgreSQL temporário, foram testados a numeração concorrente da OS, o cadastro transacional, as operações de equipe, a migração `0009` e o aceite concorrente de um convite.
 
+Os três testes existentes passaram no Windows após preencher telefone e e-mail no cliente fictício criado em `create_order`. A alteração foi nos dados de preparação, com as verificações originais preservadas. A implementação inicial de clientes foi validada chamando as funções das rotas em PostgreSQL, em um esquema de teste revertido ao final. A verificação cobriu CRUD, usuário técnico, isolamento entre empresas e conflito de chave estrangeira na exclusão. Depois de tornar os contatos obrigatórios e incluir a regra de telefone, nove exemplos foram validados diretamente em `CustomerWrite`. Falta repetir o fluxo HTTP completo no Swagger com o contrato final.
+
 ## 7. Contratos da API implementados
 
 | Método e rota | Regra |
@@ -180,6 +188,14 @@ O teste do orçamento confirma que preços e decisão ficam ligados à versão c
 | `DELETE /api/v1/users/delete/{user_id}` | Administrador da própria empresa. Desativa a conta e revoga o convite, preservando a autoria de registros. |
 | `POST /api/v1/users/{user_id}/invitations/resend` | Administrador da própria empresa. Substitui o token de uma conta que ainda não definiu senha. |
 | `POST /api/v1/users/invitations/accept` | Destinatário do convite. Recebe `token` e `password`, consome o convite e ativa a conta em uma operação. |
+| `POST /api/v1/customers/register` | Qualquer usuário autenticado. Cria cliente na própria empresa e retorna `201`. |
+| `GET /api/v1/customers` | Lista clientes da própria empresa por nome e ID, com `limit` de 1 a 100 (padrão 50) e `offset` a partir de 0. |
+| `PUT /api/v1/customers/edit/{customer_id}` | Substitui nome, telefone e e-mail do cliente da própria empresa. Retorna `404` para ID inexistente ou de outra empresa. |
+| `DELETE /api/v1/customers/delete/{customer_id}` | Exclui cliente da própria empresa e retorna `204`. Retorna `404` fora do escopo e `409` se houver equipamentos vinculados. |
+
+As rotas de clientes usam Basic Auth, sem exigir um papel específico. O escopo vem de `user.company_id`. O corpo de cadastro e edição exige `name`, `phone` e `email`. Telefone aceita até 32 caracteres e precisa ter pelo menos 11 dígitos, com espaços, parênteses e hífens opcionais e `+` inicial permitido. Por exemplo, `(11) 98765-4321` passa e `(11) 8765-4321` recebe `422`. A validação cobre formato e quantidade de dígitos. O serviço traduz a violação de `fk_devices_company_customer` em `409`, preservando os equipamentos e o histórico de OS.
+
+O schema de resposta `CustomerRead` também exige telefone e e-mail. Registros antigos com `NULL` podem causar falha de validação na leitura. Nenhuma migração nova foi criada nesta etapa. Se a obrigatoriedade também deve valer no PostgreSQL, confirme os dados existentes e crie uma revisão após `0009` para aplicar `NOT NULL`.
 
 O convite usa token aleatório de 32 bytes, digest SHA-256 no banco e validade de 24 horas. O token fica fora das respostas da API. A senha usa Argon2id. O reenvio substitui o token anterior. Se o SMTP estiver sem configuração, o cadastro da equipe retorna `503` antes de criar o usuário. Se o envio falhar depois da gravação, a conta fica pendente e o administrador pode reenviar. A integração de entrega real e a interface de primeiro acesso ainda estão pendentes.
 
@@ -187,7 +203,7 @@ A exclusão de empresa apaga os registros do banco, inclusive os metadados de an
 
 ## 8. Próximo trabalho no código
 
-1. Confirme o clone, o ambiente Python, os testes e a revisão do banco com os comandos acima.
+1. Revise as mudanças locais e confirme o contrato final de clientes pelo Swagger. Com um usuário autenticado, envie nome e e-mail válidos, tente um telefone de 10 dígitos e espere `422`. Repita com 11 dígitos e espere `201`. Copie o ID e teste listagem, edição e exclusão. Confira também se a obrigatoriedade de telefone e e-mail deve ser aplicada por migração.
 2. Valide os fluxos no Swagger e a entrega com um servidor SMTP de desenvolvimento. A aplicação FastAPI já está montada. A rota de saúde ainda precisa ser criada.
 3. Evolua a autenticação HTTP Basic para JWT HS256 com segredo de ambiente, access token de 15 minutos e refresh token de 7 dias com rotação, revogação e proteção contra reutilização. Confirmação de e-mail no cadastro público da empresa e a matriz de permissões continuam pendentes. Reuse o escopo pela empresa da identidade autenticada.
 4. Implemente o fluxo da OS com contratos Pydantic e serviços. A abertura deve criar a OS e o registro inicial de histórico na mesma transação. Uma mudança de status deve gravar o status anterior e novo na mesma transação que atualiza a OS. Combine as transições antes de codificar a política. Inclua cenários de concorrência, número manual duplicado e usuário tentando acessar outra empresa.
@@ -195,4 +211,6 @@ A exclusão de empresa apaga os registros do banco, inclusive os metadados de an
 
 O modo de trabalho combinado é avançar em etapas pequenas e explicar os pontos importantes do código. Mateus quer participar da implementação. Em cada etapa, indique um trecho ou comando que ele possa executar e explique o que observar. Ao relatar mudanças, destaque decisões como `__table_args__`, chaves compostas, transações e índices, e diga como foram testadas.
 
-Para publicar as alterações deste lote, revise com `git status --short`. Adicione explicitamente `backend/`, `BANCADA_CONTEXTO.md` e, se for publicar a documentação binária, `output/pdf/Bancada_Guia_Tecnico.pdf`. Confira `git diff --cached --stat` antes do commit. O `.env`, a `.venv` e o HTML de demonstração local ficam fora desse conjunto.
+Antes de pedir aprovação para um teste ou comando, mostre o comando e explique em linguagem simples o que ele faz, por que precisa de aprovação, quais dados ou serviços pode afetar, qual risco cobre, quais comportamentos ficam fora da verificação e como Mateus pode reproduzir o resultado. Se for alterar um teste existente, explique por que e qual comportamento ele continua verificando.
+
+Para publicar as alterações deste lote, revise com `git status --short` e selecione os arquivos do backend e o `BANCADA_CONTEXTO.md`. Inclua o HTML refinado se quiser disponibilizar a comparação em outro clone. O guia técnico em PDF pode ser publicado separadamente. Confira `git diff --cached --stat` antes do commit. O `.env` e a `.venv` são locais.

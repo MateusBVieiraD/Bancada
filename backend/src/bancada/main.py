@@ -3,10 +3,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from bancada.api.v1.routes.companies import router as companies_router
+from bancada.api.v1.routes.customers import router as customers_router
 from bancada.api.v1.routes.users import router as users_router
 
 app = FastAPI(title="Bancada")
 app.include_router(companies_router, prefix="/api/v1")
+app.include_router(customers_router, prefix="/api/v1")
 app.include_router(users_router, prefix="/api/v1")
 
 

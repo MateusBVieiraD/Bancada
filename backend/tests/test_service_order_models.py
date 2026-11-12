@@ -44,7 +44,12 @@ class ServiceOrderModelsTest(TestCase):
         company = Company(name=name, email=f"{name}@example.com")
         self.db.add(company)
         self.db.flush()
-        customer = Customer(company_id=company.id, name=name)
+        customer = Customer(
+            company_id=company.id,
+            name=name,
+            phone="11987654321",
+            email=f"customer-{name}@example.com",
+        )
         user = User(
             company_id=company.id, name=name, email=f"{name}@example.com",
             role=CompanyRole.TECHNICIAN, password_hash="unused-test-hash",
