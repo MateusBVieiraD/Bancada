@@ -1,15 +1,14 @@
 # Bancada — contexto para continuar em outra máquina
 
-Atualizado em **11/11/2026**. Este documento registra o estado do projeto, as decisões tomadas e os passos para reproduzir o ambiente. Use-o como ponto de partida em uma nova conversa e confira o repositório antes de alterar código.
+Atualizado em **04/12/2026**. Este documento registra o estado do projeto, as decisões tomadas e os passos para reproduzir o ambiente. Use-o como ponto de partida em uma nova conversa e confira o repositório antes de alterar código.
 
 ## 1. Ponto de retomada
 
 - Repositório GitHub: `https://github.com/MateusBVieiraD/Bancada.git`.
-- Referência local verificada em 11/11/2026: branch `main`, commit `361c338` (`Criação das APIs de empresas e usuarios`), alinhada com a referência local de `origin/main`. As APIs de empresas e usuários e as migrações até `0009` estão versionadas. A API de clientes, a revisão do modelo e dos dados de teste, o protótipo refinado e esta atualização de contexto estão no trabalho local.
+- As APIs de empresas, usuários e clientes estão versionadas na branch `main`, junto com as migrações até `0009`.
 - O backend tem configuração de banco, modelos SQLAlchemy, migrações Alembic até `0009` e três testes automatizados. O FastAPI em `main.py` monta as rotas de empresas, usuários e clientes em `/api/v1`. Equipamentos, ordens de serviço e os demais módulos operacionais têm modelos persistidos e aguardam serviços e rotas.
-- O mobile é um projeto Expo inicial com Expo Router, com rotas em `mobile/src/app/`. O painel React separado ainda precisa ser criado.
-- A comparação do protótipo está em [Bancada - Layout atualizado.html](<Bancada - Layout atualizado.html>) (antes) e [Bancada - Protótipo refinado.html](<Bancada - Protótipo refinado.html>) (depois, cópia local ainda não versionada). O refinamento usa a referência visual `DESIGN.md` enviada por Mateus, com superfícies claras, azul nas ações e estados discretos. Preserva a tipografia condensada, as etiquetas recortadas de OS e as 21 pranchas com seus scripts. A galeria reúne painel web, aplicativo e orçamento do cliente. O dashboard refinado foi conferido no Chrome e o HTML de origem foi preservado byte a byte. O export original do Claude, `Design (2).html`, estava em Downloads.
-- O [guia técnico em PDF](output/pdf/Bancada_Guia_Tecnico.pdf) descreve os módulos e inclui uma página final de execução local. Inclua-o no commit se quiser disponibilizá-lo no GitHub.
+- O aplicativo Expo usa Expo Router, com rotas em `mobile/src/app/`. Consulte o [README do mobile](mobile/README.md) para executar e testar a demonstração. O painel web separado ainda precisa ser criado.
+- O [guia técnico em PDF](output/pdf/Bancada_Guia_Tecnico.pdf) descreve os módulos e inclui uma página final de execução local.
 
 ## 2. Produto e escopo
 
@@ -17,12 +16,7 @@ O Bancada é um sistema para assistências técnicas de celulares, desktops e no
 
 A arquitetura é um monólito modular FastAPI com PostgreSQL. O aplicativo mobile em React Native/Expo é voltado à equipe. O painel web em React é voltado à gestão. A primeira versão prevê uma página pública de aprovação de orçamento por link seguro. Um portal completo do cliente fica fora desse escopo.
 
-Duas decisões sobre a interface para quando as telas forem implementadas:
-
-- Nos detalhes da OS, mostrar as fotos em um carrossel. O modelo de anexos guarda os metadados necessários. Upload, armazenamento, leitura autorizada e interface ainda precisam ser implementados.
-- No orçamento, o botão **Falar com a assistência** abre o WhatsApp da assistência. O telefone comercial e o fluxo de abertura do link ainda precisam ser definidos no app. O modelo atual de empresa ainda não tem esse campo.
-
-Para uma demonstração mobile, o fluxo planejado inclui login simulado, Início, Ordens, Clientes e Perfil. Ordens deve permitir listar, filtrar, abrir, consultar e atualizar uma OS. Estoque e financeiro estão fora da primeira entrega mobile.
+A demonstração mobile funciona com AsyncStorage. Inclui cadastro da assistência, login, convites da equipe, clientes, equipamentos, estoque e ordens de serviço. A tela inicial tem atalhos para criar OS, adicionar clientes e adicionar itens ao estoque. Os detalhes da OS permitem anexar fotos e navegar entre elas em tela cheia. O orçamento usa valores em reais, simula uma falha na primeira tentativa da demonstração e grava a versão ao reenviar. Na visualização do cliente, **Falar com a assistência** abre o WhatsApp configurado no perfil.
 
 ## 3. Preparar o projeto na outra máquina
 

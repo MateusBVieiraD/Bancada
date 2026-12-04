@@ -1,56 +1,23 @@
-# Welcome to your Expo app 👋
+# Bancada Mobile
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicativo Expo para demonstração da operação de uma assistência técnica. A sessão, os cadastros e as ordens ficam no AsyncStorage. No celular, os arquivos das fotos ficam no diretório local do aplicativo.
 
-## Get started
+## Executar
 
-1. Install dependencies
+Na pasta `mobile`:
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```sh
+npm ci
+npm start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Abra em um dispositivo ou ambiente compatível com o SDK Expo do projeto. Para experimentar pelo navegador, rode `npm run web`. Para conferir o ícone do sistema e a abertura nativa, use um build completo do app. Para verificar o código, rode `npm run lint` e `npx tsc --noEmit`.
 
-### Other setup steps
+## Roteiro da apresentação
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+1. Use **Entrar na demonstração** e abra a OS **0398** para testar o carrossel com as fotos de exemplo em tela cheia. Abra a OS **0412** e veja o orçamento pela perspectiva do cliente. Configure o número em **Perfil → Editar assistência** para abrir a conversa pelo WhatsApp.
+2. Cadastre um cliente e um equipamento em **Clientes**. Crie a OS e deixe o número em branco para usar a numeração automática. Abra o detalhe para registrar o diagnóstico, anexar fotos ou atualizar o status.
+3. Para mostrar o cadastro da assistência, faça isso em uma instalação sem cadastro. O novo cadastro começa vazio. Para testar o primeiro acesso, gere um código em **Perfil → Equipe da assistência → Cadastrar funcionário**, encerre a sessão e use **Usar convite** no mesmo dispositivo ou navegador. O código vale 24 horas e pode ser utilizado uma vez.
+4. Saia e volte a entrar com o e-mail e a senha para conferir a persistência.
 
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Uma instalação guarda uma assistência cadastrada. O convite e a aprovação do orçamento são fluxos locais. A abertura da conversa pelo WhatsApp depende de internet. Use senhas e informações fictícias durante a apresentação.
